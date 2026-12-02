@@ -32,8 +32,6 @@ class Task(db.Model):
     tags = db.Column(db.JSON, nullable=True, default=list)
 
     # RAG / semantic search metadata
-    embedding = db.Column(db.JSON, nullable=True)
-    embedding_model = db.Column(db.String(128), nullable=True)
     indexed_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
