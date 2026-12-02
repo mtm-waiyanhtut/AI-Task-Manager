@@ -18,6 +18,9 @@ def create_app(config_name: str | None = None) -> Flask:
     db.init_app(app)
     migrate.init_app(app, db)
 
+    # Register SQLAlchemy models so migrations detect them
+    from . import models  # noqa: E402, F401
+
     # Register API blueprints
     app.register_blueprint(api_v1_bp, url_prefix="/api/v1")
 

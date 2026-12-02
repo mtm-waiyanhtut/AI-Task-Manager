@@ -4,4 +4,4 @@ from .base import BaseConfig
 
 class DevelopmentConfig(BaseConfig):
     DEBUG = True
-    SQLALCHEMY_DATABASE_URI = os.getenv("DEV_DATABASE_URL") or os.getenv("DATABASE_URL")
+    SQLALCHEMY_DATABASE_URI = os.getenv("DEV_DATABASE_URL")
