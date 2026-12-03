@@ -1,3 +1,5 @@
 from .user_repository import UserRepository
+from .task_repository import TaskRepository
+from .embedding_repository import EmbeddingRepository
 
-__all__ = ["UserRepository"]
+__all__ = ["UserRepository", "TaskRepository", "EmbeddingRepository"]

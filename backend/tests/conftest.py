@@ -1,5 +1,7 @@
+import hashlib
 from pathlib import Path
 import sys
+
 from dotenv import load_dotenv
 import pytest
 
@@ -11,8 +13,20 @@ load_dotenv(ROOT_DIR / ".env", override=False)
 
 from app import create_app
 from app.extensions import db
+from app.repositories.embedding_repository import EmbeddingRepository
+from app.repositories.task_repository import TaskRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
+from app.services.embedding_service import EmbeddingService
+from app.services.task_service import TaskService
+
+EMBEDDING_DIMS = 384
+
+
+def fake_embed_text(text: str, dims: int = EMBEDDING_DIMS) -> list[float]:
+    digest = hashlib.sha256(text.encode("utf-8")).digest()
+    return [digest[i % len(digest)] / 255.0 for i in range(dims)]
+
 
 @pytest.fixture
 def app():
@@ -37,3 +51,30 @@ def user_repo(app):
 @pytest.fixture
 def auth_service(app, user_repo):
     return AuthService(user_repo=user_repo)
+
+
+@pytest.fixture
+def task_repo(app):
+    return TaskRepository()
+
+
+@pytest.fixture
+def embedding_repo(app):
+    return EmbeddingRepository()
+
+
+@pytest.fixture
+def embedding_service(app, embedding_repo):
+    return EmbeddingService(
+        embedding_repo=embedding_repo,
+        embed_fn=fake_embed_text,
+        model_name="test-stub-embedder",
+    )
+
+
+@pytest.fixture
+def task_service(app, task_repo, embedding_service):
+    return TaskService(
+        task_repo=task_repo,
+        embedding_service=embedding_service,
+    )

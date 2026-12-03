@@ -1,5 +1,5 @@
 from functools import wraps
-from flask import g, jsonify, request
+from flask import g, request
 
 from ....core.exceptions import AppError
 from ....services.auth_service import AuthService
@@ -12,14 +12,14 @@ def login_required(fn):
     def wrapper(*args, **kwargs):
         auth_header = request.headers.get("Authorization", "")
         if not auth_header.startswith("Bearer "):
-            return jsonify({"error": "Unauthorized", "message": "Missing or invalid Authorization header"}), 401
+            raise AppError(
+                "Missing or invalid Authorization header",
+                status_code=401,
+                error="Unauthorized",
+            )
 
         token = auth_header.removeprefix("Bearer ").strip()
-        try:
-            g.current_user = auth_service.get_current_user(token)
-        except AppError as exc:
-            return jsonify({"error": exc.error, "message": exc.message}), exc.status_code
-
+        g.current_user = auth_service.get_current_user(token)
         return fn(*args, **kwargs)
 
     return wrapper

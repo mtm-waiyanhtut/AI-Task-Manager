@@ -13,7 +13,7 @@ class TaskEmbedding(db.Model):
     chunk_index = db.Column(db.Integer, nullable=False, default=0)
     content = db.Column(db.Text, nullable=False)
     embedding_model = db.Column(db.String(128), nullable=False)
-    embedding = db.Column(Vector(1536), nullable=False)
+    embedding = db.Column(Vector(384), nullable=False)
 
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at = db.Column(
