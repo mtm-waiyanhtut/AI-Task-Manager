@@ -1,5 +1,6 @@
 from flask import Blueprint, g, jsonify, request
 
+from ....core.exceptions import AppError
 from ....services.auth_service import AuthService
 from .dependencies import login_required
 
@@ -9,7 +10,14 @@ auth_service = AuthService()
 
 @auth_bp.post("/register")
 def register():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise AppError(
+            "Request body must be a JSON object",
+            status_code=400,
+            error="Validation Error",
+        )
+
     email = data.get("email", "")
     full_name = data.get("full_name", "")
     password = data.get("password", "")
@@ -17,10 +25,11 @@ def register():
     timezone = data.get("timezone", "UTC")
 
     if not email or not full_name or not password:
-        return jsonify({
-            "error": "Validation Error",
-            "message": "email, full_name, and password are required",
-        }), 400
+        raise AppError(
+            "email, full_name, and password are required",
+            status_code=400,
+            error="Validation Error",
+        )
 
     result = auth_service.register(
         email=email,
@@ -34,15 +43,23 @@ def register():
 
 @auth_bp.post("/login")
 def login():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise AppError(
+            "Request body must be a JSON object",
+            status_code=400,
+            error="Validation Error",
+        )
+
     email = data.get("email", "")
     password = data.get("password", "")
 
     if not email or not password:
-        return jsonify({
-            "error": "Validation Error",
-            "message": "email and password are required",
-        }), 400
+        raise AppError(
+            "email and password are required",
+            status_code=400,
+            error="Validation Error",
+        )
 
     result = auth_service.login(email=email, password=password)
     return jsonify(result), 200
@@ -50,13 +67,21 @@ def login():
 
 @auth_bp.post("/forgot-password")
 def forgot_password():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise AppError(
+            "Request body must be a JSON object",
+            status_code=400,
+            error="Validation Error",
+        )
+
     email = data.get("email", "")
     if not email:
-        return jsonify({
-            "error": "Validation Error",
-            "message": "email is required",
-        }), 400
+        raise AppError(
+            "email is required",
+            status_code=400,
+            error="Validation Error",
+        )
 
     result = auth_service.forgot_password(email=email)
     return jsonify(result), 200
@@ -64,15 +89,23 @@ def forgot_password():
 
 @auth_bp.post("/reset-password")
 def reset_password():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise AppError(
+            "Request body must be a JSON object",
+            status_code=400,
+            error="Validation Error",
+        )
+
     token = data.get("token", "")
     new_password = data.get("new_password", "")
 
     if not token or not new_password:
-        return jsonify({
-            "error": "Validation Error",
-            "message": "token and new_password are required",
-        }), 400
+        raise AppError(
+            "token and new_password are required",
+            status_code=400,
+            error="Validation Error",
+        )
 
     result = auth_service.reset_password(token=token, new_password=new_password)
     return jsonify(result), 200
