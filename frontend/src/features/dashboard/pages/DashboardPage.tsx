@@ -1,8 +1,13 @@
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { AlertCircle, Plus, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { TaskFormModal } from "@/features/tasks/components/TaskFormModal";
+import { tasksService } from "@/features/tasks/services/tasks.service";
+import type { CreateTaskPayload } from "@/features/tasks/types/task.types";
+import type { ApiErrorPayload } from "@/services/api/errorHandler";
 import { useAuth } from "@/store/authStore";
 import { DashboardSkeleton } from "../components/DashboardSkeleton";
 import { EmptyTasksState } from "../components/EmptyTasksState";
@@ -11,13 +16,32 @@ import { StatusBreakdownCard } from "../components/StatusBreakdownCard";
 import { useDashboardStats } from "../hooks/useDashboardStats";
 
 export function DashboardPage() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { stats, isLoading, error, refresh } = useDashboardStats();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
 
   const displayName =
     user?.full_name || user?.username || user?.email || "there";
   const hasNoTasks = !isLoading && !error && stats.total === 0;
+
+  const handleCreateTask = async (payload: CreateTaskPayload) => {
+    setIsCreating(true);
+    try {
+      await tasksService.create(payload);
+      toast.success("Task created");
+      await refresh();
+    } catch (err) {
+      const message =
+        err && typeof err === "object" && "message" in err
+          ? String((err as ApiErrorPayload).message)
+          : "Could not create task.";
+      toast.error(message);
+      throw err;
+    } finally {
+      setIsCreating(false);
+    }
+  };
 
   return (
     <MainLayout>
@@ -50,7 +74,7 @@ export function DashboardPage() {
 
             <Button
               type="button"
-              onClick={() => navigate("/tasks")}
+              onClick={() => setIsCreateOpen(true)}
               className="h-10 gap-2 rounded-xl px-4"
             >
               <Plus className="h-4 w-4" />
@@ -82,7 +106,9 @@ export function DashboardPage() {
         )}
 
         {/* Proper No Data UI */}
-        {hasNoTasks && <EmptyTasksState />}
+        {hasNoTasks && (
+          <EmptyTasksState onCreateTask={() => setIsCreateOpen(true)} />
+        )}
 
         {/* Populated stats & breakdown */}
         {!isLoading && !error && stats.total > 0 && (
@@ -92,6 +118,13 @@ export function DashboardPage() {
           </>
         )}
       </div>
+
+      <TaskFormModal
+        open={isCreateOpen}
+        isSubmitting={isCreating}
+        onClose={() => setIsCreateOpen(false)}
+        onSubmit={handleCreateTask}
+      />
     </MainLayout>
   );
 }
