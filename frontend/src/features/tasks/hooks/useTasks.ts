@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import type { ApiErrorPayload } from "@/services/api/errorHandler";
+import { normalizeApiError } from "@/services/api/errorHandler";
 import { tasksService } from "../services/tasks.service";
 import type {
   CreateTaskPayload,
@@ -9,15 +9,6 @@ import type {
   TaskStatus,
   UpdateTaskPayload,
 } from "../types/task.types";
-
-function resolveErrorMessage(err: unknown, fallback: string): string {
-  if (err && typeof err === "object" && "message" in err) {
-    const msg = (err as ApiErrorPayload).message;
-    if (typeof msg === "string" && msg.trim()) return msg;
-  }
-  if (err instanceof Error && err.message) return err.message;
-  return fallback;
-}
 
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -37,7 +28,7 @@ export function useTasks() {
       const list = await tasksService.list();
       setTasks(list);
     } catch (err) {
-      setError(resolveErrorMessage(err, "Failed to load tasks."));
+      setError(normalizeApiError(err).message || "Failed to load tasks.");
     } finally {
       setIsLoading(false);
     }
@@ -55,7 +46,7 @@ export function useTasks() {
       toast.success("Task created");
       return created;
     } catch (err) {
-      toast.error(resolveErrorMessage(err, "Could not create task."));
+      toast.error(normalizeApiError(err).message || "Could not create task.");
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -70,7 +61,7 @@ export function useTasks() {
       toast.success("Task updated");
       return updated;
     } catch (err) {
-      toast.error(resolveErrorMessage(err, "Could not update task."));
+      toast.error(normalizeApiError(err).message || "Could not update task.");
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -90,7 +81,7 @@ export function useTasks() {
       setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
     } catch (err) {
       setTasks((prev) => prev.map((t) => (t.id === task.id ? task : t)));
-      toast.error(resolveErrorMessage(err, "Failed to update status."));
+      toast.error(normalizeApiError(err).message || "Failed to update status.");
     }
   };
 
@@ -102,7 +93,7 @@ export function useTasks() {
       toast.success("Task deleted");
     } catch (err) {
       setTasks(snapshot);
-      toast.error(resolveErrorMessage(err, "Could not delete task."));
+      toast.error(normalizeApiError(err).message || "Could not delete task.");
     }
   };
 

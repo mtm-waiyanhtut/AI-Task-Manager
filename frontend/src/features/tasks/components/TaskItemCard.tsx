@@ -1,7 +1,16 @@
-import { Calendar, CheckCircle2, Circle, Pencil, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+  AlertTriangle,
+  Calendar,
+  CheckCircle2,
+  Circle,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { Task, TaskPriority, TaskStatus } from "../types/task.types";
+import { getDueDateBadgeMeta } from "../utils/dueDateStatus";
 
 const STATUS_BADGE: Record<TaskStatus, { label: string; className: string }> = {
   todo: {
@@ -46,8 +55,10 @@ const PRIORITY_BADGE: Record<
   },
 };
 
-interface TaskItemCardProps {
+export interface TaskItemCardProps {
   task: Task;
+  extraBadges?: ReactNode;
+  cardClassName?: string;
   onToggleComplete: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDelete: (id: number) => void;
@@ -55,6 +66,8 @@ interface TaskItemCardProps {
 
 export function TaskItemCard({
   task,
+  extraBadges,
+  cardClassName = "",
   onToggleComplete,
   onEdit,
   onDelete,
@@ -62,9 +75,15 @@ export function TaskItemCard({
   const isCompleted = task.status === "completed";
   const statusMeta = STATUS_BADGE[task.status] ?? STATUS_BADGE.todo;
   const priorityMeta = PRIORITY_BADGE[task.priority] ?? PRIORITY_BADGE.medium;
+  const dueMeta = getDueDateBadgeMeta(task.due_date, task.status);
+
+  const borderOverride =
+    cardClassName || (dueMeta?.state === "overdue" ? "border-rose-500/35" : "");
 
   return (
-    <Card className="glass-panel group flex flex-col justify-between gap-4 rounded-2xl p-4 transition hover:border-primary/30 sm:flex-row sm:items-center sm:px-5">
+    <Card
+      className={`glass-panel group flex flex-col justify-between gap-4 rounded-2xl p-4 transition hover:border-primary/30 sm:flex-row sm:items-center sm:px-5 ${borderOverride}`}
+    >
       <div className="flex items-start gap-3.5">
         <button
           type="button"
@@ -79,7 +98,7 @@ export function TaskItemCard({
           )}
         </button>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h3
               className={`font-medium leading-snug ${
@@ -88,6 +107,8 @@ export function TaskItemCard({
             >
               {task.title}
             </h3>
+
+            {extraBadges}
 
             <span
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusMeta.className}`}
@@ -108,10 +129,33 @@ export function TaskItemCard({
             </p>
           )}
 
-          {task.due_date && (
-            <div className="flex items-center gap-1.5 pt-0.5 text-xs text-muted-foreground">
-              <Calendar className="h-3.5 w-3.5" />
-              <span>Due {task.due_date.slice(0, 10)}</span>
+          {(dueMeta || (Array.isArray(task.tags) && task.tags.length > 0)) && (
+            <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-muted-foreground">
+              {dueMeta && (
+                <span
+                  className={`inline-flex items-center gap-1.5 ${dueMeta.className}`}
+                >
+                  {dueMeta.state === "overdue" ? (
+                    <AlertTriangle className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+                  ) : (
+                    <Calendar className="h-3.5 w-3.5" />
+                  )}
+                  <span>{dueMeta.label}</span>
+                </span>
+              )}
+
+              {Array.isArray(task.tags) && task.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {task.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-md bg-foreground/5 px-2 py-0.5 text-[11px]"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

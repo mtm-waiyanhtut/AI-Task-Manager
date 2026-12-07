@@ -2,10 +2,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
-@import "./styles/glass.css";
+@import "./animations.css";
+@import "./glass.css";
 
 @custom-variant dark (&:is(.dark *));
-
 :root {
   --background: oklch(0.985 0.012 85);
   --foreground: oklch(0.24 0.035 245);

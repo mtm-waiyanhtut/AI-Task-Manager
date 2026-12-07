@@ -7,9 +7,8 @@ import { Card } from "@/components/ui/card";
 import { TaskFormModal } from "@/features/tasks/components/TaskFormModal";
 import { tasksService } from "@/features/tasks/services/tasks.service";
 import type { CreateTaskPayload } from "@/features/tasks/types/task.types";
-import type { ApiErrorPayload } from "@/services/api/errorHandler";
+import { normalizeApiError } from "@/services/api/errorHandler";
 import { useAuth } from "@/store/authStore";
-import { DashboardSkeleton } from "../components/DashboardSkeleton";
 import { EmptyTasksState } from "../components/EmptyTasksState";
 import { StatCardsGrid } from "../components/StatCardsGrid";
 import { StatusBreakdownCard } from "../components/StatusBreakdownCard";
@@ -25,6 +24,13 @@ export function DashboardPage() {
     user?.full_name || user?.username || user?.email || "there";
   const hasNoTasks = !isLoading && !error && stats.total === 0;
 
+  const formattedDate = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date());
+
   const handleCreateTask = async (payload: CreateTaskPayload) => {
     setIsCreating(true);
     try {
@@ -32,11 +38,7 @@ export function DashboardPage() {
       toast.success("Task created");
       await refresh();
     } catch (err) {
-      const message =
-        err && typeof err === "object" && "message" in err
-          ? String((err as ApiErrorPayload).message)
-          : "Could not create task.";
-      toast.error(message);
+      toast.error(normalizeApiError(err).message || "Could not create task.");
       throw err;
     } finally {
       setIsCreating(false);
@@ -46,14 +48,18 @@ export function DashboardPage() {
   return (
     <MainLayout>
       <div className="space-y-7">
-        {/* Top page header */}
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Welcome back, {displayName}
+        {/* Executive Header */}
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              {formattedDate}
+            </p>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Executive Overview · {displayName}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Your task snapshot, completion pace, and quick workspace actions.
+              Real-time workspace throughput, pipeline allocation, and priority
+              load.
             </p>
           </div>
 
@@ -64,7 +70,7 @@ export function DashboardPage() {
               size="icon"
               onClick={() => void refresh()}
               disabled={isLoading}
-              aria-label="Refresh statistics"
+              aria-label="Refresh telemetry"
               className="glass-pill h-10 w-10 rounded-xl"
             >
               <RefreshCw
@@ -82,9 +88,6 @@ export function DashboardPage() {
             </Button>
           </div>
         </div>
-
-        {/* Loading skeleton */}
-        {isLoading && <DashboardSkeleton />}
 
         {/* Error state */}
         {!isLoading && error && (
@@ -105,17 +108,17 @@ export function DashboardPage() {
           </Card>
         )}
 
-        {/* Proper No Data UI */}
+        {/* Empty Workspace State */}
         {hasNoTasks && (
           <EmptyTasksState onCreateTask={() => setIsCreateOpen(true)} />
         )}
 
-        {/* Populated stats & breakdown */}
-        {!isLoading && !error && stats.total > 0 && (
-          <>
-            <StatCardsGrid stats={stats} isLoading={false} />
-            <StatusBreakdownCard stats={stats} isLoading={false} />
-          </>
+        {/* Populated Executive Telemetry */}
+        {!error && (isLoading || stats.total > 0) && (
+          <div className="space-y-5">
+            <StatCardsGrid stats={stats} isLoading={isLoading} />
+            <StatusBreakdownCard stats={stats} isLoading={isLoading} />
+          </div>
         )}
       </div>
 

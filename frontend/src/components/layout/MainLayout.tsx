@@ -37,9 +37,32 @@ export function MainLayout({ children }: MainLayoutProps) {
         <div className="animate-atelier-slow absolute bottom-8 left-[25%] h-72 w-72 rounded-full bg-violet-200/35 blur-3xl dark:bg-violet-400/10" />
       </div>
 
-      {/* Apple-style frosted glass top bar */}
-      <header className="glass-topbar sticky top-0 z-30">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 sm:px-8">
+      {/* Mobile top bar: scrolls away normally (not fixed/sticky on mobile) */}
+      <header className="relative z-20 px-4 pt-3 md:hidden">
+        <div className="glass-topbar mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-2xl px-4">
+          <span className="truncate text-base font-semibold tracking-tight">
+            {APP_CONFIG.name}
+          </span>
+
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              aria-label="Sign out"
+              className="gap-1.5 rounded-xl px-2.5 text-muted-foreground hover:text-foreground"
+            >
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Desktop floating top bar: follows scroll on md+ */}
+      <header className="pointer-events-none fixed inset-x-0 top-4 z-30 hidden px-8 md:block">
+        <div className="glass-topbar pointer-events-auto mx-auto flex h-15 max-w-6xl items-center justify-between gap-4 rounded-2xl px-6">
           <div className="flex items-center gap-6">
             <span className="text-lg font-semibold tracking-tight">
               {APP_CONFIG.name}
@@ -47,7 +70,7 @@ export function MainLayout({ children }: MainLayoutProps) {
 
             <nav
               aria-label="Primary navigation"
-              className="hidden items-center gap-1.5 md:flex"
+              className="flex items-center gap-1.5"
             >
               {navItems.map(({ to, label, icon: Icon }) => (
                 <NavLink
@@ -70,7 +93,7 @@ export function MainLayout({ children }: MainLayoutProps) {
 
           <div className="flex items-center gap-2.5">
             {user?.email && (
-              <span className="glass-pill hidden rounded-full px-3 py-1 text-xs text-muted-foreground sm:inline-block">
+              <span className="glass-pill rounded-full px-3 py-1 text-xs text-muted-foreground">
                 {user.email}
               </span>
             )}
@@ -83,36 +106,41 @@ export function MainLayout({ children }: MainLayoutProps) {
               className="gap-1.5 rounded-xl text-muted-foreground hover:text-foreground"
             >
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Sign out</span>
+              <span>Sign out</span>
             </Button>
           </div>
         </div>
+      </header>
 
-        {/* Mobile navigation row */}
-        <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-6 pb-2.5 md:hidden">
+      {/* Main workspace content */}
+      <main className="relative z-10 mx-auto max-w-6xl px-6 pt-5 pb-24 sm:px-8 md:pt-24 md:pb-10">
+        <div className="animate-atelier-enter">{children}</div>
+      </main>
+
+      {/* Mobile floating bottom nav dock: follows scroll */}
+      <nav
+        aria-label="Mobile navigation"
+        className="pointer-events-none fixed inset-x-0 bottom-3 z-30 px-4 md:hidden"
+      >
+        <div className="glass-topbar pointer-events-auto mx-auto flex max-w-md items-center gap-1.5 rounded-2xl p-1.5">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               className={({ isActive }) =>
-                `inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                `inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-colors ${
                   isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "glass-pill text-muted-foreground"
+                    ? "bg-primary text-primary-foreground shadow-2xs"
+                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                 }`
               }
             >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{label}</span>
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{label}</span>
             </NavLink>
           ))}
         </div>
-      </header>
-
-      {/* Main workspace content */}
-      <main className="relative z-10 mx-auto max-w-6xl px-6 py-8 sm:px-8">
-        <div className="animate-atelier-enter">{children}</div>
-      </main>
+      </nav>
     </div>
   );
 }
