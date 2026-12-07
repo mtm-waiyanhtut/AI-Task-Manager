@@ -8,9 +8,10 @@ function normalizeStats(raw: RawTaskStatsResponse | undefined): TaskStats {
 
   return {
     total: Number(source.total ?? source.total_tasks ?? 0),
-    todo: Number(source.todo ?? source.pending ?? 0),
+    todo: Number(source.todo ?? 0),
     in_progress: Number(source.in_progress ?? source.inProgress ?? 0),
     completed: Number(source.completed ?? source.done ?? 0),
+    archived: Number(source.archived ?? source.is_archived ?? 0),
     high_priority: Number(source.high_priority ?? source.highPriority ?? 0),
   };
 }

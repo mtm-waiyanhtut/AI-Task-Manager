@@ -1,6 +1,4 @@
-import { useNavigate } from "react-router-dom";
-import { ArrowRight, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CheckCircle2, Clock, Flame, Layers } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -19,7 +17,8 @@ export function StatusBreakdownCard({
   stats,
   isLoading,
 }: StatusBreakdownCardProps) {
-  const navigate = useNavigate();
+  const activeCount = Math.max(0, stats.todo + stats.in_progress);
+  const nonArchivedTotal = Math.max(0, stats.total - stats.archived);
   const baseTotal = stats.total > 0 ? stats.total : 1;
 
   const rows = [
@@ -27,13 +26,13 @@ export function StatusBreakdownCard({
       label: "To Do",
       count: stats.todo,
       percent: Math.round((stats.todo / baseTotal) * 100),
-      barClass: "bg-sky-500 dark:bg-sky-400",
+      barClass: "bg-violet-500 dark:bg-violet-400",
     },
     {
       label: "In Progress",
       count: stats.in_progress,
       percent: Math.round((stats.in_progress / baseTotal) * 100),
-      barClass: "bg-amber-400",
+      barClass: "bg-sky-500 dark:bg-sky-400",
     },
     {
       label: "Completed",
@@ -41,13 +40,34 @@ export function StatusBreakdownCard({
       percent: Math.round((stats.completed / baseTotal) * 100),
       barClass: "bg-emerald-500 dark:bg-emerald-400",
     },
+    {
+      label: "Archived",
+      count: stats.archived,
+      percent: Math.round((stats.archived / baseTotal) * 100),
+      barClass: "bg-slate-400 dark:bg-slate-500",
+    },
   ];
 
+  // Calculate completion rate against active (non-archived) tasks
   const completionRate =
-    stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
+    nonArchivedTotal > 0
+      ? Math.round((stats.completed / nonArchivedTotal) * 100)
+      : 0;
+
+  // Share of active open work currently being worked on
+  const momentumRate =
+    activeCount > 0 ? Math.round((stats.in_progress / activeCount) * 100) : 0;
+
+  const allActiveCleared = activeCount === 0;
+  const workloadHint = allActiveCleared
+    ? "All active tasks cleared — nice momentum."
+    : stats.in_progress === 0
+      ? `${stats.todo} task${stats.todo === 1 ? "" : "s"} queued — pick one to move into progress.`
+      : `${stats.in_progress} in flight (${momentumRate}% of open work) and ${stats.todo} queued.`;
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      {/* Left 8 cols: Full 4-status distribution */}
       <Card className="glass-panel rounded-3xl p-6 sm:p-7 lg:col-span-8">
         <CardHeader className="flex flex-row items-center justify-between p-0 pb-6">
           <div className="space-y-1">
@@ -55,20 +75,20 @@ export function StatusBreakdownCard({
               Status breakdown
             </CardTitle>
             <CardDescription>
-              Distribution across your active task pipeline.
+              Distribution across all {stats.total} tasks in your workspace.
             </CardDescription>
           </div>
-          <span className="glass-pill rounded-full px-3 py-1 text-xs font-semibold">
-            {completionRate}% done
+          <span className="glass-pill rounded-full px-3 py-1 text-xs font-semibold tabular-nums">
+            {isLoading ? "—" : `${completionRate}% active done`}
           </span>
         </CardHeader>
 
-        <CardContent className="space-y-5 p-0">
+        <CardContent className="space-y-4 p-0">
           {rows.map(({ label, count, percent, barClass }) => (
-            <div key={label} className="space-y-2">
+            <div key={label} className="space-y-1.5">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium">{label}</span>
-                <span className="text-muted-foreground">
+                <span className="text-muted-foreground tabular-nums">
                   {isLoading ? "—" : `${count} (${percent}%)`}
                 </span>
               </div>
@@ -83,39 +103,57 @@ export function StatusBreakdownCard({
         </CardContent>
       </Card>
 
+      {/* Right 4 cols: Actionable Workload & Execution Insights */}
       <Card className="glass-panel flex flex-col justify-between rounded-3xl p-6 sm:p-7 lg:col-span-4">
-        <CardHeader className="space-y-2 p-0">
-          <CardTitle className="text-lg font-semibold tracking-tight">
-            Semantic recall
-          </CardTitle>
-          <CardDescription>
-            Find tasks using natural language instead of exact keywords.
-          </CardDescription>
-        </CardHeader>
+        <div className="space-y-5">
+          <CardHeader className="space-y-1 p-0">
+            <CardTitle className="text-lg font-semibold tracking-tight">
+              Workload & pace
+            </CardTitle>
+            <CardDescription>
+              Live snapshot of open work vs. finished tasks.
+            </CardDescription>
+          </CardHeader>
 
-        <CardContent className="space-y-3 p-0 pt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigate("/search")}
-            className="glass-pill h-10 w-full justify-between rounded-xl px-4"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span>Search by meaning</span>
-            </span>
-            <ArrowRight className="h-4 w-4" />
-          </Button>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-border/60 bg-background/45 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Layers className="h-3.5 w-3.5 text-violet-500" />
+                <span>Open Queue</span>
+              </div>
+              <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+                {isLoading ? "—" : activeCount}
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                {stats.todo} todo · {stats.in_progress} active
+              </p>
+            </div>
 
-          <Button
-            type="button"
-            onClick={() => navigate("/tasks")}
-            className="h-10 w-full justify-between rounded-xl px-4"
-          >
-            <span>Open task board</span>
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        </CardContent>
+            <div className="rounded-2xl border border-border/60 bg-background/45 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Flame className="h-3.5 w-3.5 text-sky-500" />
+                <span>In-Flight</span>
+              </div>
+              <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+                {isLoading ? "—" : `${momentumRate}%`}
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                of open tasks active
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5 rounded-2xl border border-border/60 bg-background/45 p-3.5 text-xs text-muted-foreground">
+            {allActiveCleared ? (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+            ) : (
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" />
+            )}
+            <p className="leading-relaxed">
+              {isLoading ? "Calculating workload..." : workloadHint}
+            </p>
+          </div>
+        </div>
       </Card>
     </div>
   );

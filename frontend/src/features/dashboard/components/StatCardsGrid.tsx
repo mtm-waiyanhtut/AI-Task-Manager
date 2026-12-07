@@ -13,25 +13,25 @@ export function StatCardsGrid({ stats, isLoading }: StatCardsGridProps) {
       label: "Total Tasks",
       value: stats.total,
       icon: ListTodo,
-      badgeClass: "bg-sky-400/20 text-sky-700 dark:text-sky-300",
+      badgeClass: "bg-violet-400/20 text-violet-800 dark:text-violet-200",
     },
     {
       label: "In Progress",
       value: stats.in_progress,
       icon: Clock,
-      badgeClass: "bg-amber-300/35 text-amber-900 dark:text-amber-200",
+      badgeClass: "bg-sky-400/20 text-sky-800 dark:text-sky-200",
     },
     {
       label: "Completed",
       value: stats.completed,
       icon: CheckCircle2,
-      badgeClass: "bg-emerald-300/35 text-emerald-900 dark:text-emerald-200",
+      badgeClass: "bg-emerald-400/20 text-emerald-800 dark:text-emerald-200",
     },
     {
       label: "High Priority",
       value: stats.high_priority,
       icon: Flame,
-      badgeClass: "bg-violet-300/35 text-violet-900 dark:text-violet-200",
+      badgeClass: "bg-amber-400/20 text-amber-800 dark:text-amber-200",
     },
   ];
 
@@ -56,7 +56,9 @@ export function StatCardsGrid({ stats, isLoading }: StatCardsGridProps) {
             {isLoading ? (
               <div className="h-9 w-16 animate-pulse rounded-xl bg-foreground/10" />
             ) : (
-              <p className="text-3xl font-semibold tracking-tight">{value}</p>
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                {value}
+              </p>
             )}
           </CardContent>
         </Card>
