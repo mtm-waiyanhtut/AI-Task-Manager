@@ -8,6 +8,7 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   due_date?: string | null;
+  tags?: string[] | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -18,6 +19,7 @@ export interface CreateTaskPayload {
   status?: TaskStatus;
   priority?: TaskPriority;
   due_date?: string | null;
+  tags?: string[];
 }
 
 export type UpdateTaskPayload = Partial<CreateTaskPayload>;

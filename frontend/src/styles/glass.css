@@ -1,77 +1,19 @@
-@keyframes atelier-float-slow {
-  0%,
-  100% {
-    transform: translate3d(0, 0px, 0);
-  }
-  50% {
-    transform: translate3d(0, -10px, 0);
-  }
-}
-
-@keyframes atelier-float-medium {
-  0%,
-  100% {
-    transform: translate3d(0, 0px, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(5px, -14px, 0) rotate(2deg);
-  }
-}
-
-@keyframes atelier-float-gentle {
-  0%,
-  100% {
-    transform: translate3d(0, 0px, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(-4px, -7px, 0) rotate(-2deg);
-  }
-}
-
-@keyframes atelier-fade-slide {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-atelier-slow,
-  .animate-atelier-medium,
-  .animate-atelier-gentle,
-  .animate-atelier-enter {
-    animation: none !important;
-  }
-}
-
-.animate-atelier-slow {
-  animation: atelier-float-slow 8.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-.animate-atelier-medium {
-  animation: atelier-float-medium 6.2s ease-in-out infinite;
-  will-change: transform;
-}
-
-.animate-atelier-gentle {
-  animation: atelier-float-gentle 10.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-.animate-atelier-enter {
-  animation: atelier-fade-slide 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 .glass-topbar {
-  background-color: color-mix(in oklch, var(--background) 62%, transparent);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+  background-color: color-mix(in oklch, var(--card) 74%, transparent);
+  backdrop-filter: blur(20px) saturate(155%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
+  box-shadow:
+    0 14px 34px -14px color-mix(in oklch, var(--foreground) 14%, transparent),
+    inset 0 1px 0 0 color-mix(in oklch, white 45%, transparent);
+}
+
+.dark .glass-topbar {
+  background-color: color-mix(in oklch, var(--card) 68%, transparent);
+  border: 1px solid color-mix(in oklch, white 14%, transparent);
+  box-shadow:
+    0 18px 40px -14px color-mix(in oklch, black 55%, transparent),
+    inset 0 1px 0 0 color-mix(in oklch, white 14%, transparent);
 }
 
 .glass-panel {

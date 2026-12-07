@@ -19,6 +19,19 @@ interface TaskFormModalProps {
   onSubmit: (payload: CreateTaskPayload) => Promise<unknown>;
 }
 
+function parseTagsInput(raw: string): string[] {
+  const seen = new Set<string>();
+  const tags: string[] = [];
+  for (const part of raw.split(",")) {
+    const cleaned = part.trim();
+    if (cleaned && !seen.has(cleaned.toLowerCase())) {
+      seen.add(cleaned.toLowerCase());
+      tags.push(cleaned);
+    }
+  }
+  return tags;
+}
+
 export function TaskFormModal({
   open,
   initialTask,
@@ -31,6 +44,7 @@ export function TaskFormModal({
   const [status, setStatus] = useState<TaskStatus>("todo");
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [dueDate, setDueDate] = useState("");
+  const [tagsInput, setTagsInput] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -40,12 +54,16 @@ export function TaskFormModal({
       setStatus(initialTask.status);
       setPriority(initialTask.priority);
       setDueDate(initialTask.due_date ? initialTask.due_date.slice(0, 10) : "");
+      setTagsInput(
+        Array.isArray(initialTask.tags) ? initialTask.tags.join(", ") : "",
+      );
     } else {
       setTitle("");
       setDescription("");
       setStatus("todo");
       setPriority("medium");
       setDueDate("");
+      setTagsInput("");
     }
   }, [open, initialTask]);
 
@@ -61,6 +79,7 @@ export function TaskFormModal({
       status,
       priority,
       due_date: dueDate || null,
+      tags: parseTagsInput(tagsInput),
     });
     onClose();
   };
@@ -109,7 +128,7 @@ export function TaskFormModal({
               id="task-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Finish semantic search endpoint"
+              placeholder="e.g. Prepare weekly planning notes"
               required
               autoFocus
               className="h-11 rounded-xl bg-background px-3.5"
@@ -168,6 +187,17 @@ export function TaskFormModal({
                 className="h-10 rounded-xl bg-background px-3"
               />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="task-tags">Tags</Label>
+            <Input
+              id="task-tags"
+              value={tagsInput}
+              onChange={(e) => setTagsInput(e.target.value)}
+              placeholder="e.g. planning, urgent, personal (comma-separated)"
+              className="h-10 rounded-xl bg-background px-3.5"
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-3">

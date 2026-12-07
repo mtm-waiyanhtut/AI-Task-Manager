@@ -6,6 +6,7 @@ import { LoginPage } from "@/features/authentication/pages/LoginPage";
 import { RegisterPage } from "@/features/authentication/pages/RegisterPage";
 import { DashboardPage } from "@/features/dashboard";
 import { TasksPage } from "@/features/tasks/pages/TasksPage";
+import { SemanticSearchPage } from "@/features/search";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -84,16 +85,7 @@ export function AppRouter() {
           path="/search"
           element={
             <ProtectedRoute>
-              <MainLayout>
-                <div className="glass-panel rounded-3xl p-8 text-center">
-                  <h1 className="text-2xl font-bold tracking-tight text-foreground/75">
-                    Semantic Search
-                  </h1>
-                  <p className="mt-1.5 text-sm text-muted-foreground">
-                    AI vector search is up next.
-                  </p>
-                </div>
-              </MainLayout>
+              <SemanticSearchPage />
             </ProtectedRoute>
           }
         />
