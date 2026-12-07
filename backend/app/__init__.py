@@ -1,5 +1,6 @@
 import os
 from flask import Flask
+from flask_cors import CORS
 
 from .config import config_by_name
 from .core.error_handlers import register_error_handlers
@@ -16,6 +17,19 @@ def create_app(config_name: str | None = None) -> Flask:
     # Initialize Flask extensions
     db.init_app(app)
     migrate.init_app(app, db)
+    CORS(
+        app,
+        resources={
+            r"/api/v1/*": {
+                "origins": [
+                    "http://localhost:5173",
+                    "http://127.0.0.1:5173",
+                ]
+            }
+        },
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    )
 
     # Register SQLAlchemy models so migrations detect them
     from . import models  # noqa: E402, F401
