@@ -19,6 +19,7 @@ from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
 from app.services.embedding_service import EmbeddingService
 from app.services.task_service import TaskService
+from app.services.admin_service import AdminService
 
 EMBEDDING_DIMS = 384
 
@@ -78,3 +79,7 @@ def task_service(app, task_repo, embedding_service):
         task_repo=task_repo,
         embedding_service=embedding_service,
     )
+
+@pytest.fixture
+def admin_service(app):
+    return AdminService()
