@@ -1,7 +1,31 @@
+from __future__ import annotations
+
 from datetime import datetime
 
 from ..extensions import db
 from ..models import User
+
+
+def is_admin_user(user: User | None) -> bool:
+    if user is None:
+        return False
+    role = (getattr(user, "role", None) or "").strip().lower()
+    return role == "admin" or bool(getattr(user, "is_admin", False))
+
+
+def serialize_user(user: User, **extra) -> dict:
+    payload = {
+        "id": user.id,
+        "email": user.email,
+        "username": user.username,
+        "full_name": user.full_name,
+        "role": user.role,
+        "is_active": bool(user.is_active),
+        "timezone": getattr(user, "timezone", "UTC"),
+        "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
+    }
+    payload.update(extra)
+    return payload
 
 
 class UserRepository:
@@ -58,5 +82,11 @@ class UserRepository:
         user.password_hash = password_hash
         user.reset_token_hash = None
         user.reset_token_expires_at = None
+        db.session.commit()
+        return user
+
+    @staticmethod
+    def set_active(user: User, is_active: bool) -> User:
+        user.is_active = is_active
         db.session.commit()
         return user

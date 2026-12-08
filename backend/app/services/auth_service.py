@@ -11,25 +11,12 @@ from ..core.security import (
     utcnow,
     verify_password,
 )
-from ..repositories.user_repository import UserRepository
+from ..repositories.user_repository import UserRepository, serialize_user
 
 
 class AuthService:
     def __init__(self, user_repo: UserRepository | None = None) -> None:
         self.user_repo = user_repo or UserRepository()
-
-    @staticmethod
-    def _serialize_user(user) -> dict:
-        return {
-            "id": user.id,
-            "email": user.email,
-            "username": user.username,
-            "full_name": user.full_name,
-            "role": user.role,
-            "is_active": user.is_active,
-            "timezone": user.timezone,
-            "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
-        }
 
     def register(
         self,
@@ -54,7 +41,7 @@ class AuthService:
             timezone=timezone,
         )
         token = create_access_token(user.id, user.role)
-        return {"access_token": token, "user": self._serialize_user(user)}
+        return {"access_token": token, "user": serialize_user(user)}
 
     def login(self, email: str, password: str) -> dict:
         user = self.user_repo.get_by_email(email)
@@ -66,7 +53,23 @@ class AuthService:
 
         self.user_repo.update_last_login(user, utcnow())
         token = create_access_token(user.id, user.role)
-        return {"access_token": token, "user": self._serialize_user(user)}
+        return {"access_token": token, "user": serialize_user(user)}
+
+    def deactivate_self(self, user) -> dict:
+        if not user:
+            raise AppError("User not found", status_code=404)
+
+        if not user.is_active:
+            return {
+                "message": "Account is already deactivated",
+                "user": serialize_user(user),
+            }
+
+        self.user_repo.set_active(user, False)
+        return {
+            "message": "Your account has been deactivated",
+            "user": serialize_user(user),
+        }
 
     def forgot_password(self, email: str) -> dict:
         user = self.user_repo.get_by_email(email)

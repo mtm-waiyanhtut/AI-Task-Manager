@@ -9,8 +9,11 @@ import {
 } from "react";
 import { apiClient } from "@/services/api/client";
 import { API_ENDPOINTS } from "@/services/api/endpoints";
+import {
+  normalizeApiError,
+  type ApiErrorPayload,
+} from "@/services/api/errorHandler";
 import { setUnauthorizedHandler } from "@/services/api/interceptors";
-import { normalizeApiError } from "@/services/api/errorHandler";
 import { tokenStorage } from "@/services/storage/storage";
 
 export interface AuthUser {
@@ -20,6 +23,7 @@ export interface AuthUser {
   full_name?: string;
   role?: string;
   timezone?: string;
+  is_active?: boolean;
 }
 
 export interface RegisterPayload {
@@ -45,6 +49,7 @@ interface AuthContextValue {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
+  deactivateAccount: () => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -57,9 +62,21 @@ function extractAccessToken(
   return data?.access_token ?? data?.token ?? data?.data?.access_token;
 }
 
+function assertActiveUser(user: AuthUser): AuthUser {
+  if (user.is_active === false) {
+    const deactivatedError: ApiErrorPayload = {
+      message: "Account is deactivated",
+      status: 403,
+      code: "ACCOUNT_DEACTIVATED",
+    };
+    throw deactivatedError;
+  }
+  return user;
+}
+
 async function fetchCurrentUser(): Promise<AuthUser> {
   const { data } = await apiClient.get(API_ENDPOINTS.auth.me);
-  return data.user ?? data;
+  return assertActiveUser(data.user ?? data);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -76,16 +93,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const establishSession = useCallback(
-    async (data: AuthResponseData | undefined) => {
+    async (data: AuthResponseData | undefined): Promise<boolean> => {
       const accessToken = extractAccessToken(data);
       if (!accessToken) {
         return false;
       }
 
       tokenStorage.setAccessToken(accessToken);
-      setToken(accessToken);
-      setUser(data?.user ?? (await fetchCurrentUser()));
-      return true;
+      try {
+        const resolvedUser = assertActiveUser(
+          data?.user ?? (await fetchCurrentUser()),
+        );
+        setToken(accessToken);
+        setUser(resolvedUser);
+        return true;
+      } catch (err) {
+        tokenStorage.clearAccessToken();
+        setToken(null);
+        setUser(null);
+        throw err;
+      }
     },
     [],
   );
@@ -93,6 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUser = useCallback(async () => {
     const storedToken = tokenStorage.getAccessToken();
     if (!storedToken) {
+      setToken(null);
       setUser(null);
       setIsLoading(false);
       return;
@@ -138,13 +166,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           API_ENDPOINTS.auth.register,
           payload,
         );
-        await establishSession(data);
+        const hasSession = await establishSession(data);
+        if (!hasSession) {
+          throw new Error(
+            "Registration response did not include an access token",
+          );
+        }
       } catch (error) {
         throw normalizeApiError(error);
       }
     },
     [establishSession],
   );
+
+  const deactivateAccount = useCallback(async () => {
+    try {
+      const deactivateEndpoint =
+        (API_ENDPOINTS.auth as { deactivate?: string }).deactivate ??
+        "/auth/me/deactivate";
+      await apiClient.post(deactivateEndpoint);
+      logout();
+    } catch (error) {
+      throw normalizeApiError(error);
+    }
+  }, [logout]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -154,10 +199,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       login,
       register,
+      deactivateAccount,
       logout,
       refreshUser,
     }),
-    [user, token, isLoading, login, register, logout, refreshUser],
+    [
+      user,
+      token,
+      isLoading,
+      login,
+      register,
+      deactivateAccount,
+      logout,
+      refreshUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
