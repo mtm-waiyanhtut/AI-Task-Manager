@@ -1,9 +1,9 @@
 import { useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, LockKeyhole, Mail } from "lucide-react";
-import { toast } from "sonner";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/button";
+import { notify } from "@/components/common/AppNotification";
 import {
   Card,
   CardContent,
@@ -15,8 +15,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/store/authStore";
-import type { ApiErrorPayload } from "@/services/api/errorHandler";
 import { APP_CONFIG } from "@/utils/constants";
+import { AuthErrorAlert } from "../components/AuthErrorAlert";
+import { formatLoginError } from "../utils/authErrors";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -34,11 +35,10 @@ export function LoginPage() {
 
     try {
       await login(email.trim(), password);
-      toast.success("Welcome back");
+      notify.success("Welcome back");
       navigate("/dashboard", { replace: true });
     } catch (err) {
-      const apiErr = err as ApiErrorPayload;
-      setErrorMessage(apiErr.message || "Invalid email or password");
+      setErrorMessage(formatLoginError(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -60,46 +60,43 @@ export function LoginPage() {
           </CardDescription>
         </CardHeader>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate={false}>
           <CardContent className="space-y-5 px-0">
-            {errorMessage && (
-              <div
-                role="alert"
-                className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-              >
-                {errorMessage}
-              </div>
-            )}
+            <AuthErrorAlert message={errorMessage} />
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="login-email">Email address</Label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  id="email"
+                  id="login-email"
+                  name="email"
                   type="email"
                   autoComplete="email"
                   placeholder="you@example.com"
                   className="h-10 rounded-xl pl-10"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={isSubmitting}
                   required
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="login-password">Password</Label>
               <div className="relative">
                 <LockKeyhole className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  id="password"
+                  id="login-password"
+                  name="password"
                   type="password"
                   autoComplete="current-password"
                   placeholder="Enter your password"
                   className="h-10 rounded-xl pl-10"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={isSubmitting}
                   required
                 />
               </div>

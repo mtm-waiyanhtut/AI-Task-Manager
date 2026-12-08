@@ -3,6 +3,7 @@ export const API_ENDPOINTS = {
     register: "/auth/register",
     login: "/auth/login",
     me: "/auth/me",
+    deactivate: "/auth/me/deactivate",
     forgotPassword: "/auth/forgot-password",
     resetPassword: "/auth/reset-password",
   },
@@ -11,5 +12,8 @@ export const API_ENDPOINTS = {
     byId: (id: number | string) => `/tasks/${id}`,
     stats: "/tasks/stats",
     semanticSearch: "/tasks/semantic-search",
+  },
+  chat: {
+    messages: "/chat/messages",
   },
 } as const;
