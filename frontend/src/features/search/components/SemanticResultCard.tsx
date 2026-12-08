@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Sparkles } from "lucide-react";
-import { TaskItemCard } from "@/features/tasks/components/TaskItemCard";
-import type { Task } from "@/features/tasks/types/task.types";
+import { TaskItemCard } from "@/features/tasks";
+import type { Task } from "@/features/tasks";
 import type { SemanticSearchResultItem } from "../types/search.types";
 
 const CONFETTI_BURST = [

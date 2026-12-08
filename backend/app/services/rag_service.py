@@ -6,6 +6,7 @@ from typing import Any
 from ..core.db import commit_session
 from ..core.exceptions import AppError
 from ..core.security import utcnow
+from ..extensions import db
 from ..models.chat_message import ChatMessage
 from ..models.task import Task
 from ..repositories.task_repository import TaskRepository
@@ -55,10 +56,8 @@ class RAGService:
         return due < now
 
     def _gather_context_tasks(self, user_id: int, query: str) -> list[Task]:
-        # Combine semantic matches with user's active/recent tasks for reliable answers.
         tasks_by_id: dict[int, Task] = {}
 
-        # 1. Semantic matches from pgvector
         try:
             matches = self.embedding_service.semantic_search(
                 user_id=user_id,
@@ -72,10 +71,8 @@ class RAGService:
                     if task is not None:
                         tasks_by_id[task.id] = task
         except Exception:
-            # Semantic search is best-effort; fallback to task list below
             pass
 
-        # 2. Supplement with user's current tasks (including archived only if asked)
         include_archived = "archiv" in query.lower()
         recent_tasks, _ = self.task_repo.list_for_user(
             user_id,
@@ -132,15 +129,19 @@ class RAGService:
         return [self._serialize_message(row) for row in rows]
 
     def clear_history(self, user_id: int) -> dict[str, Any]:
-        deleted_count = (
-            ChatMessage.query.filter_by(user_id=user_id)
-            .delete(synchronize_session=False)
-        )
-        commit_session()
-        return {
-            "message": "Chat history cleared",
-            "deleted_count": deleted_count,
-        }
+        try:
+            deleted_count = (
+                ChatMessage.query.filter_by(user_id=user_id)
+                .delete(synchronize_session=False)
+            )
+            commit_session()
+            return {
+                "message": "Chat history cleared",
+                "deleted_count": deleted_count,
+            }
+        except Exception:
+            db.session.rollback()
+            raise
 
     def send_message(self, user_id: int, message_text: str) -> dict[str, Any]:
         cleaned = (message_text or "").strip()
@@ -152,7 +153,6 @@ class RAGService:
                 status_code=400,
             )
 
-        # Fetch prior turns before appending the new user message
         recent_rows = (
             ChatMessage.query.filter_by(user_id=user_id)
             .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
@@ -191,11 +191,12 @@ class RAGService:
             created_at=utcnow(),
         )
 
-        db_messages = [user_msg, assistant_msg]
-        from ..extensions import db
-
-        db.session.add_all(db_messages)
-        commit_session()
+        try:
+            db.session.add_all([user_msg, assistant_msg])
+            commit_session()
+        except Exception:
+            db.session.rollback()
+            raise
 
         return {
             "user_message": self._serialize_message(user_msg),

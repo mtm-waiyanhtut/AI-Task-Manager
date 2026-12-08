@@ -1,9 +1,9 @@
 import { useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, LockKeyhole, Mail, User } from "lucide-react";
-import { toast } from "sonner";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/button";
+import { notify } from "@/components/common/AppNotification";
 import {
   Card,
   CardContent,
@@ -15,8 +15,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/store/authStore";
-import type { ApiErrorPayload } from "@/services/api/errorHandler";
 import { APP_CONFIG } from "@/utils/constants";
+import { AuthErrorAlert } from "../components/AuthErrorAlert";
+import { formatRegisterError } from "../utils/authErrors";
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -41,11 +42,10 @@ export function RegisterPage() {
         username: username.trim() || undefined,
         full_name: fullName.trim() || undefined,
       });
-      toast.success("Welcome! Your account is ready.");
+      notify.success("Welcome! Your account is ready.");
       navigate("/dashboard", { replace: true });
     } catch (err) {
-      const apiErr = err as ApiErrorPayload;
-      setErrorMessage(apiErr.message || "Could not create account");
+      setErrorMessage(formatRegisterError(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -69,73 +69,76 @@ export function RegisterPage() {
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-5 px-0">
-            {errorMessage && (
-              <div
-                role="alert"
-                className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-              >
-                {errorMessage}
-              </div>
-            )}
+            <AuthErrorAlert message={errorMessage} />
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="fullName">Full name</Label>
+                <Label htmlFor="register-full-name">Full name</Label>
                 <Input
-                  id="fullName"
+                  id="register-full-name"
+                  name="full_name"
                   type="text"
+                  autoComplete="name"
                   placeholder="Jane Doe"
                   className="h-10 rounded-xl"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="register-username">Username</Label>
                 <div className="relative">
                   <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    id="username"
+                    id="register-username"
+                    name="username"
                     type="text"
+                    autoComplete="username"
                     placeholder="janedoe"
                     className="h-10 rounded-xl pl-10"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
+                    disabled={isSubmitting}
                   />
                 </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="register-email">Email address</Label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  id="email"
+                  id="register-email"
+                  name="email"
                   type="email"
                   autoComplete="email"
                   placeholder="you@example.com"
                   className="h-10 rounded-xl pl-10"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={isSubmitting}
                   required
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="register-password">Password</Label>
               <div className="relative">
                 <LockKeyhole className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  id="password"
+                  id="register-password"
+                  name="password"
                   type="password"
                   autoComplete="new-password"
                   placeholder="Create a password"
                   className="h-10 rounded-xl pl-10"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={isSubmitting}
                   required
                 />
               </div>

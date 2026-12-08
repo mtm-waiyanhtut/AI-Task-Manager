@@ -5,6 +5,7 @@ import os
 
 from ..core.exceptions import AppError
 from ..core.security import utcnow
+from ..extensions import db
 from ..models.task import Task
 from ..repositories.embedding_repository import EmbeddingRepository
 
@@ -59,19 +60,29 @@ class EmbeddingService:
     def sync_task(self, task: Task) -> bool:
         content = self.build_task_text(task)
         vector = self._get_embed_fn()(content)
-        self.embedding_repo.upsert_primary_chunk(
-            task_id=task.id,
-            user_id=task.user_id,
-            content=content,
-            embedding=vector,
-            embedding_model=self.model_name,
-            chunk_index=0,
-        )
-        task.indexed_at = utcnow()
-        return True
+        try:
+            self.embedding_repo.upsert_primary_chunk(
+                task_id=task.id,
+                user_id=task.user_id,
+                content=content,
+                embedding=vector,
+                embedding_model=self.model_name,
+                chunk_index=0,
+            )
+            task.indexed_at = utcnow()
+            db.session.commit()
+            return True
+        except Exception:
+            db.session.rollback()
+            raise
 
     def remove_task_embedding(self, task_id: int, user_id: int) -> None:
-        self.embedding_repo.delete_by_task(task_id=task_id, user_id=user_id)
+        try:
+            self.embedding_repo.delete_by_task(task_id=task_id, user_id=user_id)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
 
     def semantic_search(
         self,

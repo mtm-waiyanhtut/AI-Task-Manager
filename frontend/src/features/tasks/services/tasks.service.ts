@@ -6,35 +6,40 @@ import type {
   UpdateTaskPayload,
 } from "../types/task.types";
 
-function unwrapList(raw: unknown): Task[] {
-  if (Array.isArray(raw)) return raw as Task[];
-  if (raw && typeof raw === "object") {
-    const obj = raw as Record<string, unknown>;
-    if (Array.isArray(obj.tasks)) return obj.tasks as Task[];
-    if (Array.isArray(obj.items)) return obj.items as Task[];
-    if (Array.isArray(obj.data)) return obj.data as Task[];
-  }
-  return [];
+interface PaginatedTasksResponse {
+  items: Task[];
+  total: number;
+  limit: number;
+  offset: number;
 }
 
-function unwrapItem(raw: unknown): Task {
-  if (raw && typeof raw === "object") {
-    const obj = raw as Record<string, unknown>;
-    if (obj.task && typeof obj.task === "object") return obj.task as Task;
-    if (obj.data && typeof obj.data === "object") return obj.data as Task;
+function parseTaskList(raw: unknown): Task[] {
+  if (
+    raw &&
+    typeof raw === "object" &&
+    Array.isArray((raw as PaginatedTasksResponse).items)
+  ) {
+    return (raw as PaginatedTasksResponse).items;
   }
-  return raw as Task;
+  throw new Error("Unexpected tasks list response format from server.");
+}
+
+function parseTaskItem(raw: unknown): Task {
+  if (raw && typeof raw === "object" && "id" in raw && "title" in raw) {
+    return raw as Task;
+  }
+  throw new Error("Unexpected task item response format from server.");
 }
 
 export const tasksService = {
   async list(): Promise<Task[]> {
     const { data } = await apiClient.get(API_ENDPOINTS.tasks.root);
-    return unwrapList(data);
+    return parseTaskList(data);
   },
 
   async create(payload: CreateTaskPayload): Promise<Task> {
     const { data } = await apiClient.post(API_ENDPOINTS.tasks.root, payload);
-    return unwrapItem(data);
+    return parseTaskItem(data);
   },
 
   async update(id: number, payload: UpdateTaskPayload): Promise<Task> {
@@ -42,7 +47,7 @@ export const tasksService = {
       API_ENDPOINTS.tasks.byId(id),
       payload,
     );
-    return unwrapItem(data);
+    return parseTaskItem(data);
   },
 
   async remove(id: number): Promise<void> {
