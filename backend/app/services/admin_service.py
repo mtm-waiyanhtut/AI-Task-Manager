@@ -108,7 +108,12 @@ class AdminService:
                     error="Forbidden",
                 )
 
-        UserRepository.set_active(user, is_active)
+        try:
+            UserRepository.set_active(user, is_active)
+            commit_session()
+        except Exception:
+            db.session.rollback()
+            raise
 
         action_label = "activated" if is_active else "deactivated"
         return {
@@ -122,13 +127,17 @@ class AdminService:
     def clear_user_chat(target_user_id: int) -> dict:
         _get_user_or_404(target_user_id)
 
-        deleted_count = (
-            ChatMessage.query.filter_by(user_id=target_user_id)
-            .delete(synchronize_session=False)
-        )
-        commit_session()
-        return {
-            "message": f"Chat history cleared for user {target_user_id}",
-            "user_id": target_user_id,
-            "deleted_count": deleted_count,
-        }
+        try:
+            deleted_count = (
+                ChatMessage.query.filter_by(user_id=target_user_id)
+                .delete(synchronize_session=False)
+            )
+            commit_session()
+            return {
+                "message": f"Chat history cleared for user {target_user_id}",
+                "user_id": target_user_id,
+                "deleted_count": deleted_count,
+            }
+        except Exception:
+            db.session.rollback()
+            raise

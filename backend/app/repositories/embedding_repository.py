@@ -36,17 +36,14 @@ class EmbeddingRepository:
             record.embedding_model = embedding_model
             record.embedding = embedding
 
-        db.session.commit()
         return record
 
     @staticmethod
     def delete_by_task(task_id: int, user_id: int) -> int:
-        deleted = TaskEmbedding.query.filter_by(
+        return TaskEmbedding.query.filter_by(
             task_id=task_id,
             user_id=user_id,
         ).delete(synchronize_session=False)
-        db.session.commit()
-        return deleted
 
     @staticmethod
     def search_similar_for_user(

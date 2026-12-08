@@ -6,6 +6,8 @@ from .config import config_by_name
 from .core.cli import register_cli
 from .core.error_handlers import register_error_handlers
 from .extensions import db, migrate
+from .extensions import limiter
+from .core.error_handlers import register_error_handlers
 
 
 def create_app(config_name: str | None = None) -> Flask:
@@ -42,6 +44,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     # Register CLI commands and centralized error handlers
     register_cli(app)
+    limiter.init_app(app)
     register_error_handlers(app)
 
     @app.get("/health")

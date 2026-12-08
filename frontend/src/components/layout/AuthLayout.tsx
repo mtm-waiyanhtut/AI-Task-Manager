@@ -5,8 +5,14 @@ import { HeroCharacterStage } from "@/features/authentication";
 import { APP_CONFIG } from "@/utils/constants";
 import { AmbientBackdrop } from "./LayoutChrome";
 
+export type AuthLayoutMode =
+  | "login"
+  | "register"
+  | "forgot-password"
+  | "reset-password";
+
 interface AuthLayoutProps {
-  mode: "login" | "register";
+  mode: AuthLayoutMode;
   headline: string;
   subheadline: string;
   children: ReactNode;
