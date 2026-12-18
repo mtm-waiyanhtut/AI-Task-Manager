@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toast";
+import { ChatDrawerProvider } from "@/features/chat";
 import { AuthProvider } from "@/store/authStore";
 import { ThemeProvider } from "@/store/themeStore";
 
@@ -11,8 +12,8 @@ export function AppProviders({ children }: AppProvidersProps) {
   return (
     <ThemeProvider>
       <AuthProvider>
-        {children}
-        <Toaster richColors position="top-right" />
+        <ChatDrawerProvider>{children}</ChatDrawerProvider>
+        <Toaster />
       </AuthProvider>
     </ThemeProvider>
   );

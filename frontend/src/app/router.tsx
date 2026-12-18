@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { useAuth } from "@/store/authStore";
-import { LoginPage } from "@/features/authentication/pages/LoginPage";
-import { RegisterPage } from "@/features/authentication/pages/RegisterPage";
+import { LoginPage, RegisterPage } from "@/features/authentication";
 import { DashboardPage } from "@/features/dashboard";
-import { TasksPage } from "@/features/tasks/pages/TasksPage";
+import { TasksPage } from "@/features/tasks";
 import { SemanticSearchPage } from "@/features/search";
+import { AdminPage, isAdminRole } from "@/features/admin";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -21,6 +21,28 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  return <>{children}</>;
+}
+
+function AdminRoute({ children }: { children: ReactNode }) {
+  const { isAuthenticated, isLoading, user } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Loading session...
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!isAdminRole(user)) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <>{children}</>;
@@ -87,6 +109,17 @@ export function AppRouter() {
             <ProtectedRoute>
               <SemanticSearchPage />
             </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <MainLayout>
+                <AdminPage />
+              </MainLayout>
+            </AdminRoute>
           }
         />
 

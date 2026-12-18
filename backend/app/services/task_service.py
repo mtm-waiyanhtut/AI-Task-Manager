@@ -102,15 +102,12 @@ class TaskService:
             "updated_at": task.updated_at.isoformat() if task.updated_at else None,
         }
 
-    def _sync_embedding_safe(self, task: Task) -> None:
-        if not self.sync_embeddings:
-            return
-        try:
+    def _sync_embedding(self, task: Task) -> None:
+            if not self.sync_embeddings:
+                return
+
             self.embedding_service.sync_task(task)
             self.task_repo.update(task)
-        except Exception:
-            # Keep MySQL task write intact; indexed_at remains None for retry
-            pass
 
     def create_task(
         self,
@@ -146,7 +143,7 @@ class TaskService:
             tags=normalized_tags,
         )
         created = self.task_repo.create(task)
-        self._sync_embedding_safe(created)
+        self._sync_embedding(created)
         return self._serialize_task(created)
 
     def list_tasks(
@@ -234,7 +231,7 @@ class TaskService:
 
         updated = self.task_repo.update(task)
         if content_changed:
-            self._sync_embedding_safe(updated)
+            self._sync_embedding(updated)
         return self._serialize_task(updated)
 
     def delete_task(self, user_id: int, task_id: int) -> dict:
@@ -256,19 +253,52 @@ class TaskService:
     def get_dashboard_stats(self, user_id: int) -> dict:
         return self.task_repo.get_stats_for_user(user_id, now=utcnow())
 
-    def semantic_search(self, user_id: int, query: str, limit: int = 10) -> dict:
-        matches = self.embedding_service.semantic_search(
-            user_id=user_id,
-            query=query,
-            limit=limit,
-        )
-        results = []
-        for match in matches:
-            task = self.task_repo.get_by_id_for_user(match["task_id"], user_id)
-            if task is not None:
-                results.append({
-                    "score": match["score"],
-                    "distance": match["distance"],
-                    "task": self._serialize_task(task),
-                })
-        return {"results": results, "count": len(results)}
+    def semantic_search(
+            self,
+            user_id: int,
+            query: str,
+            limit: int = 10,
+            *,
+            include_archived: bool = False,
+        ) -> dict:
+            cleaned_query = (query or "").strip()
+            if not cleaned_query:
+                return {"results": [], "count": 0}
+
+            safe_limit = max(1, min(limit, 50))
+            fetch_limit = safe_limit * 2 if not include_archived else safe_limit
+
+            matches = self.embedding_service.semantic_search(
+                user_id=user_id,
+                query=cleaned_query,
+                limit=fetch_limit,
+            )
+            if not matches:
+                return {"results": [], "count": 0}
+
+            results: list[dict] = []
+            seen_ids: set[int] = set()
+
+            for match in matches:
+                task_id = match.get("task_id")
+                if task_id is None or task_id in seen_ids:
+                    continue
+                seen_ids.add(task_id)
+
+                task = self.task_repo.get_by_id_for_user(task_id, user_id)
+                if task is None:
+                    continue
+                if not include_archived and getattr(task, "status", None) == "archived":
+                    continue
+
+                results.append(
+                    {
+                        "score": match.get("score"),
+                        "distance": match.get("distance"),
+                        "task": self._serialize_task(task),
+                    }
+                )
+                if len(results) >= safe_limit:
+                    break
+
+            return {"results": results, "count": len(results)}

@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { AlertCircle, Plus, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/components/common/AppNotification";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { TaskFormModal } from "@/features/tasks/components/TaskFormModal";
-import { tasksService } from "@/features/tasks/services/tasks.service";
+import { tasksService, TaskFormModal } from "@/features/tasks";
 import type { CreateTaskPayload } from "@/features/tasks/types/task.types";
 import { normalizeApiError } from "@/services/api/errorHandler";
 import { useAuth } from "@/store/authStore";
@@ -35,10 +34,10 @@ export function DashboardPage() {
     setIsCreating(true);
     try {
       await tasksService.create(payload);
-      toast.success("Task created");
+      notify.success("Task created");
       await refresh();
     } catch (err) {
-      toast.error(normalizeApiError(err).message || "Could not create task.");
+      notify.error(normalizeApiError(err).message || "Could not create task.");
       throw err;
     } finally {
       setIsCreating(false);

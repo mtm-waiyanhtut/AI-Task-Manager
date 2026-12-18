@@ -1,6 +1,7 @@
 from flask import Blueprint, g, jsonify, request
 
 from ....core.exceptions import AppError
+from ....repositories.user_repository import serialize_user
 from ....services.auth_service import AuthService
 from .dependencies import login_required
 
@@ -8,8 +9,7 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 auth_service = AuthService()
 
 
-@auth_bp.post("/register")
-def register():
+def _require_json_fields(*required_fields: str) -> dict:
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         raise AppError(
@@ -18,100 +18,68 @@ def register():
             error="Validation Error",
         )
 
-    email = data.get("email", "")
-    full_name = data.get("full_name", "")
-    password = data.get("password", "")
-    username = data.get("username")
-    timezone = data.get("timezone", "UTC")
-
-    if not email or not full_name or not password:
+    missing = [field for field in required_fields if not data.get(field)]
+    if missing:
+        joined = (
+            missing[0]
+            if len(missing) == 1
+            else f"{', '.join(missing[:-1])}, and {missing[-1]}"
+        )
+        verb = "is" if len(missing) == 1 else "are"
         raise AppError(
-            "email, full_name, and password are required",
+            f"{joined} {verb} required",
             status_code=400,
             error="Validation Error",
         )
 
+    return data
+
+
+@auth_bp.post("/register")
+def register():
+    data = _require_json_fields("email", "full_name", "password")
     result = auth_service.register(
-        email=email,
-        full_name=full_name,
-        password=password,
-        username=username,
-        timezone=timezone,
+        email=data["email"],
+        full_name=data["full_name"],
+        password=data["password"],
+        username=data.get("username"),
+        timezone=data.get("timezone", "UTC"),
     )
     return jsonify(result), 201
 
 
 @auth_bp.post("/login")
 def login():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        raise AppError(
-            "Request body must be a JSON object",
-            status_code=400,
-            error="Validation Error",
-        )
-
-    email = data.get("email", "")
-    password = data.get("password", "")
-
-    if not email or not password:
-        raise AppError(
-            "email and password are required",
-            status_code=400,
-            error="Validation Error",
-        )
-
-    result = auth_service.login(email=email, password=password)
+    data = _require_json_fields("email", "password")
+    result = auth_service.login(email=data["email"], password=data["password"])
     return jsonify(result), 200
 
 
 @auth_bp.post("/forgot-password")
 def forgot_password():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        raise AppError(
-            "Request body must be a JSON object",
-            status_code=400,
-            error="Validation Error",
-        )
-
-    email = data.get("email", "")
-    if not email:
-        raise AppError(
-            "email is required",
-            status_code=400,
-            error="Validation Error",
-        )
-
-    result = auth_service.forgot_password(email=email)
+    data = _require_json_fields("email")
+    result = auth_service.forgot_password(email=data["email"])
     return jsonify(result), 200
 
 
 @auth_bp.post("/reset-password")
 def reset_password():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        raise AppError(
-            "Request body must be a JSON object",
-            status_code=400,
-            error="Validation Error",
-        )
-
-    token = data.get("token", "")
-    new_password = data.get("new_password", "")
-
-    if not token or not new_password:
-        raise AppError(
-            "token and new_password are required",
-            status_code=400,
-            error="Validation Error",
-        )
-
-    result = auth_service.reset_password(token=token, new_password=new_password)
+    data = _require_json_fields("token", "new_password")
+    result = auth_service.reset_password(
+        token=data["token"],
+        new_password=data["new_password"],
+    )
     return jsonify(result), 200
 
 
 @auth_bp.get("/me")
 @login_required
 def me():
-    return jsonify({"user": auth_service._serialize_user(g.current_user)}), 200
+    return jsonify({"user": serialize_user(g.current_user)}), 200
+
+
+@auth_bp.post("/me/deactivate")
+@login_required
+def deactivate_me():
+    result = auth_service.deactivate_self(g.current_user)
+    return jsonify(result), 200

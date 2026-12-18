@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { notify } from "@/components/common/AppNotification";
 import { normalizeApiError } from "@/services/api/errorHandler";
 import { tasksService } from "../services/tasks.service";
 import type {
@@ -43,10 +43,10 @@ export function useTasks() {
     try {
       const created = await tasksService.create(payload);
       setTasks((prev) => [created, ...prev]);
-      toast.success("Task created");
+      notify.success("Task created");
       return created;
     } catch (err) {
-      toast.error(normalizeApiError(err).message || "Could not create task.");
+      notify.error(normalizeApiError(err).message || "Could not create task.");
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -58,10 +58,10 @@ export function useTasks() {
     try {
       const updated = await tasksService.update(id, payload);
       setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
-      toast.success("Task updated");
+      notify.success("Task updated");
       return updated;
     } catch (err) {
-      toast.error(normalizeApiError(err).message || "Could not update task.");
+      notify.error(normalizeApiError(err).message || "Could not update task.");
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -81,7 +81,9 @@ export function useTasks() {
       setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
     } catch (err) {
       setTasks((prev) => prev.map((t) => (t.id === task.id ? task : t)));
-      toast.error(normalizeApiError(err).message || "Failed to update status.");
+      notify.error(
+        normalizeApiError(err).message || "Failed to update status.",
+      );
     }
   };
 
@@ -90,10 +92,10 @@ export function useTasks() {
     setTasks((prev) => prev.filter((t) => t.id !== id));
     try {
       await tasksService.remove(id);
-      toast.success("Task deleted");
+      notify.success("Task deleted");
     } catch (err) {
       setTasks(snapshot);
-      toast.error(normalizeApiError(err).message || "Could not delete task.");
+      notify.error(normalizeApiError(err).message || "Could not delete task.");
     }
   };
 

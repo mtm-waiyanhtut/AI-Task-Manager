@@ -1,15 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { normalizeApiError } from "@/services/api/errorHandler";
-import { tasksService } from "@/features/tasks/services/tasks.service";
-import type {
-  Task,
-  TaskStatus,
-  UpdateTaskPayload,
-} from "@/features/tasks/types/task.types";
-import { searchService } from "../services/searchService";
+import { tasksService } from "@/features/tasks";
+import type { Task, TaskStatus, UpdateTaskPayload } from "@/features/tasks";
+import { searchService } from "../services/search.service";
 import type { SemanticSearchResultItem } from "../types/search.types";
 import { computeCelebrationThreshold } from "../utils/searchThreshold";
+import { notify } from "@/components/common/AppNotification";
 
 function resolveErrorMessage(err: unknown, fallback: string): string {
   const normalized = normalizeApiError(err);
@@ -78,10 +74,10 @@ export function useSemanticSearch() {
             item.task.id === taskId ? { ...item, task: updated } : item,
           ),
         );
-        toast.success("Task updated");
+        notify.success("Task updated");
         return updated;
       } catch (err) {
-        toast.error(resolveErrorMessage(err, "Could not update task."));
+        notify.error(resolveErrorMessage(err, "Could not update task."));
         throw err;
       } finally {
         setIsSubmitting(false);
@@ -115,7 +111,7 @@ export function useSemanticSearch() {
         );
       } catch (err) {
         setResults(previous);
-        toast.error(resolveErrorMessage(err, "Failed to update status."));
+        notify.error(resolveErrorMessage(err, "Failed to update status."));
       }
     },
     [results],
@@ -128,10 +124,10 @@ export function useSemanticSearch() {
 
       try {
         await tasksService.remove(taskId);
-        toast.success("Task deleted");
+        notify.success("Task deleted");
       } catch (err) {
         setResults(previous);
-        toast.error(resolveErrorMessage(err, "Could not delete task."));
+        notify.error(resolveErrorMessage(err, "Could not delete task."));
       }
     },
     [results],
