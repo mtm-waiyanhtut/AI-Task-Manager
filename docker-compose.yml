@@ -1,0 +1,66 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ai_task_manager
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgvector:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ai_task_manager_embeddings
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U postgres -d ai_task_manager_embeddings"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      FLASK_APP: run.py
+      FLASK_ENV: development
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      DATABASE_URL: mysql+pymysql://root:root@mysql:3306/ai_task_manager?charset=utf8mb4
+      DEV_DATABASE_URL: mysql+pymysql://root:root@mysql:3306/ai_task_manager?charset=utf8mb4
+      TEST_DATABASE_URL: mysql+pymysql://root:root@mysql:3306/ai_task_manager?charset=utf8mb4
+      EMBEDDINGS_DATABASE_URL: postgresql+psycopg://postgres:root@pgvector:5432/ai_task_manager_embeddings
+      DEV_EMBEDDINGS_DATABASE_URL: postgresql+psycopg://postgres:root@pgvector:5432/ai_task_manager_embeddings
+      TEST_EMBEDDINGS_DATABASE_URL: postgresql+psycopg://postgres:root@pgvector:5432/ai_task_manager_embeddings
+    ports:
+      - "5001:5000"
+    volumes:
+      - ${USERPROFILE:-~}/.cache/huggingface:/root/.cache/huggingface
+    depends_on:
+      mysql:
+        condition: service_healthy
+      pgvector:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+  pgvector_data:

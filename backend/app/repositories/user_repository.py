@@ -61,20 +61,18 @@ class UserRepository:
             timezone=timezone or "UTC",
         )
         db.session.add(user)
-        db.session.commit()
+        db.session.flush()
         return user
 
     @staticmethod
     def update_last_login(user: User, logged_in_at: datetime) -> User:
         user.last_login_at = logged_in_at
-        db.session.commit()
         return user
 
     @staticmethod
     def set_reset_token(user: User, token_hash: str | None, expires_at: datetime | None) -> User:
         user.reset_token_hash = token_hash
         user.reset_token_expires_at = expires_at
-        db.session.commit()
         return user
 
     @staticmethod
@@ -82,11 +80,9 @@ class UserRepository:
         user.password_hash = password_hash
         user.reset_token_hash = None
         user.reset_token_expires_at = None
-        db.session.commit()
         return user
 
     @staticmethod
     def set_active(user: User, is_active: bool) -> User:
         user.is_active = is_active
-        db.session.commit()
         return user

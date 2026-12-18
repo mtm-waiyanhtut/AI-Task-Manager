@@ -15,6 +15,13 @@ function isApiErrorPayload(value: unknown): value is ApiErrorPayload {
   );
 }
 
+function isDefaultAxiosMessage(msg: string | undefined): boolean {
+  return (
+    typeof msg === "string" &&
+    /^Request failed with status code \d+$/i.test(msg.trim())
+  );
+}
+
 export function normalizeApiError(error: unknown): ApiErrorPayload {
   if (isApiErrorPayload(error)) {
     return {
@@ -27,15 +34,20 @@ export function normalizeApiError(error: unknown): ApiErrorPayload {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
     const data = error.response?.data as
-      | { message?: string; error?: string; code?: string }
+      | { message?: string; error?: string; detail?: string; code?: string }
       | undefined;
 
+    const serverMsg =
+      typeof data === "string"
+        ? data
+        : data?.message || data?.error || data?.detail;
+
+    const fallbackMsg = !isDefaultAxiosMessage(error.message)
+      ? error.message
+      : undefined;
+
     return {
-      message:
-        data?.message ||
-        data?.error ||
-        error.message ||
-        "Unexpected server error",
+      message: serverMsg || fallbackMsg || "Unexpected server error",
       status,
       code: data?.code,
     };

@@ -1,9 +1,9 @@
-import os
-from .base import BaseConfig
+from .base import BaseConfig, build_db_settings
+
+_db = build_db_settings("DEV_", allow_defaults=True)
+
 
 class DevelopmentConfig(BaseConfig):
     DEBUG = True
-    SQLALCHEMY_DATABASE_URI = os.getenv("DEV_DATABASE_URL")
-    SQLALCHEMY_BINDS = {
-        "embeddings": os.getenv("DEV_EMBEDDINGS_DATABASE_URL"),
-    }
+    SQLALCHEMY_DATABASE_URI = _db["SQLALCHEMY_DATABASE_URI"]
+    SQLALCHEMY_BINDS = _db["SQLALCHEMY_BINDS"]

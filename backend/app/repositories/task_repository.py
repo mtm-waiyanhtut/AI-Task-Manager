@@ -11,7 +11,7 @@ class TaskRepository:
     @staticmethod
     def create(task: Task) -> Task:
         db.session.add(task)
-        db.session.commit()
+        db.session.flush()
         return task
 
     @staticmethod
@@ -68,13 +68,11 @@ class TaskRepository:
 
     @staticmethod
     def update(task: Task) -> Task:
-        db.session.commit()
         return task
 
     @staticmethod
     def delete(task: Task) -> None:
         db.session.delete(task)
-        db.session.commit()
 
     @staticmethod
     def get_stats_for_user(user_id: int, now: datetime) -> dict[str, int]:

@@ -2,53 +2,62 @@ import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { useAuth } from "@/store/authStore";
-import { LoginPage, RegisterPage } from "@/features/authentication";
+import {
+  ForgotPasswordPage,
+  LoginPage,
+  RegisterPage,
+  ResetPasswordPage,
+} from "@/features/authentication";
 import { DashboardPage } from "@/features/dashboard";
 import { TasksPage } from "@/features/tasks";
 import { SemanticSearchPage } from "@/features/search";
 import { AdminPage, isAdminRole } from "@/features/admin";
 
-function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-        Loading session...
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <>{children}</>;
+function SessionLoadingScreen() {
+  return (
+    <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+      Loading session...
+    </div>
+  );
 }
 
-function AdminRoute({ children }: { children: ReactNode }) {
+interface SessionGuardProps {
+  children: ReactNode;
+  requireAdmin?: boolean;
+  fallbackWhileLoading?: ReactNode;
+}
+
+function SessionGuard({
+  children,
+  requireAdmin = false,
+  fallbackWhileLoading = <SessionLoadingScreen />,
+}: SessionGuardProps) {
   const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-        Loading session...
-      </div>
-    );
+    return <>{fallbackWhileLoading}</>;
   }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
-  if (!isAdminRole(user)) {
+  if (requireAdmin && !isAdminRole(user)) {
     return <Navigate to="/dashboard" replace />;
   }
 
   return <>{children}</>;
 }
 
-function GuestRoute({ children }: { children: ReactNode }) {
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  return <SessionGuard>{children}</SessionGuard>;
+}
+
+function AdminRoute({ children }: { children: ReactNode }) {
+  return <SessionGuard requireAdmin>{children}</SessionGuard>;
+}
+
+function PublicGuestRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
@@ -71,17 +80,33 @@ export function AppRouter() {
         <Route
           path="/login"
           element={
-            <GuestRoute>
+            <PublicGuestRoute>
               <LoginPage />
-            </GuestRoute>
+            </PublicGuestRoute>
           }
         />
         <Route
           path="/register"
           element={
-            <GuestRoute>
+            <PublicGuestRoute>
               <RegisterPage />
-            </GuestRoute>
+            </PublicGuestRoute>
+          }
+        />
+        <Route
+          path="/forgot-password"
+          element={
+            <PublicGuestRoute>
+              <ForgotPasswordPage />
+            </PublicGuestRoute>
+          }
+        />
+        <Route
+          path="/reset-password"
+          element={
+            <PublicGuestRoute>
+              <ResetPasswordPage />
+            </PublicGuestRoute>
           }
         />
 

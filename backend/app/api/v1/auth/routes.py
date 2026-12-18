@@ -4,6 +4,7 @@ from ....core.exceptions import AppError
 from ....repositories.user_repository import serialize_user
 from ....services.auth_service import AuthService
 from .dependencies import login_required
+from app.extensions import limiter
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 auth_service = AuthService()
@@ -36,6 +37,7 @@ def _require_json_fields(*required_fields: str) -> dict:
 
 
 @auth_bp.post("/register")
+@limiter.limit("5 per minute;20 per hour")
 def register():
     data = _require_json_fields("email", "full_name", "password")
     result = auth_service.register(
@@ -49,6 +51,7 @@ def register():
 
 
 @auth_bp.post("/login")
+@limiter.limit("5 per minute;20 per hour")
 def login():
     data = _require_json_fields("email", "password")
     result = auth_service.login(email=data["email"], password=data["password"])
@@ -56,6 +59,7 @@ def login():
 
 
 @auth_bp.post("/forgot-password")
+@limiter.limit("3 per minute;10 per hour")
 def forgot_password():
     data = _require_json_fields("email")
     result = auth_service.forgot_password(email=data["email"])
@@ -63,6 +67,7 @@ def forgot_password():
 
 
 @auth_bp.post("/reset-password")
+@limiter.limit("5 per minute;15 per hour")
 def reset_password():
     data = _require_json_fields("token", "new_password")
     result = auth_service.reset_password(

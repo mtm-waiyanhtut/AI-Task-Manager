@@ -3,6 +3,7 @@ from __future__ import annotations
 import click
 from flask import Flask
 
+from ..core.db import commit_session
 from ..extensions import db
 from ..models.user import User
 from ..repositories.user_repository import UserRepository, is_admin_user
@@ -29,6 +30,14 @@ def _resolve_user(email: str | None, user_id: int | None) -> User:
     return user
 
 
+def _commit_cli_change() -> None:
+    try:
+        commit_session()
+    except Exception as exc:
+        db.session.rollback()
+        raise click.ClickException(f"Database error: {exc}") from exc
+
+
 def _set_user_active(email: str | None, user_id: int | None, target_active: bool) -> None:
     user = _resolve_user(email=email, user_id=user_id)
 
@@ -38,6 +47,7 @@ def _set_user_active(email: str | None, user_id: int | None, target_active: bool
         return
 
     UserRepository.set_active(user, target_active)
+    _commit_cli_change()
     action_label = "Activated" if target_active else "Deactivated"
     click.echo(f"{action_label} user {user.email} (id={user.id}).")
 
@@ -61,7 +71,7 @@ def register_cli(app: Flask) -> None:
         else:
             raise click.ClickException("User model has no 'role' or 'is_admin' attribute.")
 
-        db.session.commit()
+        _commit_cli_change()
         click.echo(f"Promoted {user.email} (id={user.id}) to admin.")
 
     @app.cli.command("activate-user")
